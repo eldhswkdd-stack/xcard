@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X 소개표 메이커</title>
+<meta name="claude:search" content="X(트위터)에 올릴 소개표 이미지를 만드는 편집기. 닉네임, 파는 장르, NG 요소, 성향 체크리스트, 한마디를 입력하면 프로그램 창 모양의 카드 미리보기가 바로 바뀌고 PNG로 저장할 수 있다. 왼쪽 면은 단색 팔레트나 사진으로 채운다. 트친소 소개표, 프로필 카드 생성기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#E6E4DE,#171614);--pn:light-dark(#FFFFFF,#24231F);--ink:light-dark(#141414,#EDEBE5);--mut:light-dark(#5A5853,#A8A59D);--ln:light-dark(#141414,#5C5A54);--fld:light-dark(#F7F6F2,#1C1B18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2F4BFF;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:20px clamp(16px,3vw,32px) 0;max-width:1640px;margin:0 auto}
+.top h1{margin:0;font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.02em}
+.top p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border:2px solid var(--ln);background:var(--pn);font-weight:600;border-radius:8px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start;padding:20px clamp(16px,3vw,32px) 40px;max-width:1640px;margin:0 auto}
+@media(max-width:960px){.app{grid-template-columns:minmax(0,1fr)}}
+.pv{position:sticky;top:16px}
+@media(max-width:960px){.pv{position:static}}
+.fit{width:100%;overflow:hidden;border-radius:6px}
+#stage{width:1200px;transform-origin:0 0}
+.msg{min-height:24px;margin:10px 2px 0;font-size:14px;color:var(--mut)}
+.msg.warn{color:light-dark(#B3261E,#FF8A80);font-weight:600}
+</style>
+<header class="top">
+  <div>
+    <h1>X 소개표 메이커</h1>
+    <p>오른쪽에서 고치면 카드가 바로 바뀌어. 다 되면 PNG로 저장.</p>
+  </div>
+  <div class="acts">
+    <button class="btn" id="reset" type="button">처음부터</button>
+    <button class="btn pri" id="save" type="button">PNG 저장</button>
+  </div>
+</header>
+
+<main class="app">
+<section class="pv" aria-label="카드 미리보기">
+<style>
+.card{position:relative;display:flex;flex-direction:column;width:1200px;height:675px;padding:36px 40px;background:#E6E4DE;font-family:'IBM Plex Sans KR',sans-serif;color:#141414;box-sizing:border-box;line-height:1.5}
+.card *{box-sizing:border-box}
+.card.auto{height:auto;min-height:675px}
+.shd{position:absolute;left:48px;top:44px;right:32px;bottom:28px;background:#141414;border-radius:10px}
+.win{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;border:2px solid #141414;border-radius:10px;overflow:hidden}
+.tb,.sb{flex:none;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#F3F2EE;font-family:'IBM Plex Mono','IBM Plex Sans KR',monospace}
+.tb{height:42px;border-bottom:2px solid #141414;font-size:14px;font-weight:600}
+.sb{height:30px;border-top:2px solid #141414;font-size:12px;font-weight:500;color:#3A3A3A}
+.ctl{display:flex;gap:8px}.ctl i{width:14px;height:14px;border:2px solid #141414}.ctl i.f{background:#141414}
+.bd{flex:1;display:flex;min-height:0}
+.lp{width:330px;flex:none;padding:28px 30px;background-color:var(--c);background-size:cover;background-repeat:no-repeat;color:var(--on);border-right:2px solid #141414;display:flex;flex-direction:column;justify-content:flex-end}
+.nm.boxed{background:var(--c);padding:14px 18px;align-self:flex-start;max-width:100%;border:2px solid #141414}
+.lp h1{margin:0;font-weight:700;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+.lp p{margin:8px 0 0;font-family:'IBM Plex Mono','IBM Plex Sans KR',monospace;font-size:16px;font-weight:500;color:var(--onS);overflow-wrap:anywhere}
+.rp{flex:1;padding:22px 34px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.rp h2{margin:0 0 8px;font-family:'IBM Plex Mono','IBM Plex Sans KR',monospace;font-size:13px;font-weight:600;color:#555}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:5px 12px;border:2px solid #141414}
+.chip.m{background:var(--c);color:var(--on);font-weight:500}
+.gd{margin:8px 0 0;color:#444;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.memo{margin:0;padding:12px 14px;border:2px solid #141414;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:#F7F6F2}
+.ngl{margin:0;padding:12px 14px;border:2px dashed #141414;list-style:none;display:flex;flex-direction:column;gap:5px;line-height:1.5}
+.ngl.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 24px}
+.ngl li{display:flex;gap:10px;overflow-wrap:anywhere}
+.ngl b{flex:none;font-family:'IBM Plex Mono',monospace;font-weight:600}
+.trs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.trs div{display:flex;align-items:center;gap:10px}
+.bx{width:18px;height:18px;flex:none;border:2px solid #141414;display:flex;align-items:center;justify-content:center}
+.trs .off{color:#6A6A6A}
+</style>
+  <div class="fit" id="fit"><div id="stage"><div class="card" id="card"></div></div></div>
+  <p class="msg" id="msg" role="status"></p>
+</section>
+
+<aside class="ed" aria-label="내용 편집">
+<style>
+.ed{display:flex;flex-direction:column;gap:14px}
+.pnl{background:var(--pn);border:2px solid var(--ln);border-radius:10px;padding:16px 16px 18px}
+.pnl h2{margin:0 0 12px;font-size:17px;font-weight:700}
+.pnl h2 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fld:last-child{margin-bottom:0}
+.fld>span{font-size:14px;color:var(--mut)}
+.txt,textarea{width:100%;min-height:44px;padding:9px 12px;border:2px solid var(--ln);border-radius:6px;background:var(--fld);font-size:16px}
+textarea{min-height:96px;resize:vertical;line-height:1.5}
+.seg{display:flex;border:2px solid var(--ln);border-radius:8px;overflow:hidden}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:40px;font-size:15px;font-weight:500}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid #2F4BFF;outline-offset:-3px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:8px;margin:12px 0}
+.sw button{aspect-ratio:1;min-height:36px;border:2px solid var(--ln);border-radius:6px;padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.crow{display:flex;gap:8px;align-items:center}
+.crow input[type=color]{width:52px;height:44px;padding:2px;border:2px solid var(--ln);border-radius:6px;background:var(--fld)}
+.crow .txt{flex:1;font-family:'IBM Plex Mono',monospace}
+.ib{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid var(--ln);border-radius:6px;background:var(--pn);padding:0}
+.ib:disabled{opacity:.3;cursor:default}
+.ib[aria-pressed=true]{background:var(--sel,#2F4BFF);color:var(--selOn,#fff)}
+.lst{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.row{display:flex;gap:6px;align-items:flex-start}
+.row .txt{flex:1}
+textarea.one{min-height:44px;resize:none;overflow:hidden;display:block}
+.ck{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center}
+.ck input{width:24px;height:24px;accent-color:var(--sel,#2F4BFF);margin:0}
+.add{width:100%;min-height:44px;border:2px dashed var(--ln);border-radius:6px;background:transparent;font-weight:600}
+.ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ph .btn{flex:1}
+.rng{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin-top:12px;font-size:14px;color:var(--mut)}
+.rng input{width:100%;accent-color:var(--ink)}
+.hid{display:none!important}
+.hint{margin:8px 0 0;font-size:13px;color:var(--mut)}
+</style>
+  <div class="pnl">
+    <h2>기본</h2>
+    <label class="fld"><span>닉네임</span><input class="txt" id="nick" autocomplete="off"></label>
+    <label class="fld"><span>아이디 (@ 빼고)</span><input class="txt" id="handle" autocomplete="off"></label>
+    <label class="fld"><span>하단 바 왼쪽 문구</span><input class="txt" id="sbL" autocomplete="off"></label>
+    <label class="fld"><span>하단 바 오른쪽 문구 (비워두면 오늘 날짜)</span><input class="txt" id="sbR" autocomplete="off" placeholder="마지막 수정 날짜가 들어가"></label>
+  </div>
+
+  <div class="pnl">
+    <h2>왼쪽 면</h2>
+    <div class="seg" role="radiogroup" aria-label="왼쪽 면 채우기">
+      <label><input type="radio" name="mode" value="solid"><span>단색</span></label>
+      <label><input type="radio" name="mode" value="photo"><span>사진</span></label>
+    </div>
+    <div class="sw" id="sw" aria-label="색 팔레트"></div>
+    <div class="crow">
+      <input type="color" id="pick" aria-label="직접 색 고르기">
+      <input class="txt" id="hex" aria-label="색 코드" maxlength="7" spellcheck="false">
+      <button class="ib" type="button" id="keep" aria-label="지금 색을 내 팔레트에 추가"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg></button>
+    </div>
+    <p class="hint">＋를 누르면 지금 색이 팔레트 끝에 추가돼. 추가한 색은 선택된 상태에서 한 번 더 누르면 빠져.</p>
+    <div id="photoBox" class="hid">
+      <div class="ph">
+        <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">사진 고르기<input type="file" id="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+        <button class="btn" type="button" id="unphoto">사진 빼기</button>
+      </div>
+      <div class="rng" id="rng">
+        <span>가로 위치</span><input type="range" id="px" min="0" max="100" aria-label="사진 가로 위치">
+        <span>세로 위치</span><input type="range" id="py" min="0" max="100" aria-label="사진 세로 위치">
+      </div>
+      <p class="hint">사진 위에선 닉네임이 고른 색 박스 안에 들어가서 잘 읽혀.</p>
+    </div>
+  </div>
+
+  <div class="pnl">
+    <h2>파는 장르 <small>★ 누르면 색 강조</small></h2>
+    <div class="lst" id="gl"></div>
+    <button class="add" type="button" id="gAdd">＋ 장르 추가</button>
+    <label class="fld" style="margin-top:14px"><span>장르 설명 (비워두면 안 나와)</span><textarea id="gdesc" style="min-height:72px" placeholder="최애, 주력 CP, 요즘 빠진 것 같은 거"></textarea></label>
+  </div>
+
+  <div class="pnl">
+    <h2>NG 요소 <small>한 줄에 하나씩</small></h2>
+    <textarea id="ng" aria-label="NG 요소" placeholder="* 이런 식으로
+* 한 줄에 하나씩"></textarea>
+    <p class="hint">줄마다 항목 하나가 돼. 앞에 * 나 - 는 붙여도 되고 안 붙여도 돼. 5개를 넘으면 카드에서 두 줄로 나눠서 보여줘.</p>
+  </div>
+
+  <div class="pnl">
+    <h2>성향 <small>체크한 건 칸이 채워져</small></h2>
+    <div class="lst" id="tl"></div>
+    <button class="add" type="button" id="tAdd">＋ 성향 추가</button>
+  </div>
+
+  <div class="pnl">
+    <h2>한마디</h2>
+    <textarea id="memo" aria-label="한마디"></textarea>
+  </div>
+
+  <div class="pnl">
+    <h2>카드 크기</h2>
+    <div class="seg" role="radiogroup" aria-label="카드 크기">
+      <label><input type="radio" name="grow" value="1"><span>내용 따라 늘리기</span></label>
+      <label><input type="radio" name="grow" value="0"><span>16:9 고정</span></label>
+    </div>
+    <p class="hint">늘리기로 두면 글이 길어도 안 잘리고 카드가 아래로 길어져. 짧으면 16:9 그대로야.</p>
+    <h2 style="margin-top:18px">본문 글자 크기</h2>
+    <div class="seg" role="radiogroup" aria-label="본문 글자 크기">
+      <label><input type="radio" name="fs" value="14"><span>작게</span></label>
+      <label><input type="radio" name="fs" value="15"><span>보통</span></label>
+      <label><input type="radio" name="fs" value="17"><span>크게</span></label>
+    </div>
+  </div>
+</aside>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg>div{background:var(--pn);border:2px solid var(--ln);border-radius:10px;padding:16px;max-width:min(960px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.dlg img{width:100%;height:auto;border:2px solid var(--ln)}
+.dlg p{margin:0}
+</style>
+<div class="dlg hid" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div>
+    <p id="dlgT"><b>여기선 바로 저장이 안 돼서 이미지로 띄웠어.</b> 이미지를 우클릭(폰은 길게 눌러서) 저장해줘.</p>
+    <img id="dlgImg" alt="완성된 소개표 이미지">
+    <button class="btn pri" type="button" id="dlgX">닫기</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const KEY = 'xcard-maker-v1';
+const PRESETS = ['#2F4BFF','#FF6B4A','#C8E64A','#1E1E1E','#F2C94C','#FF9EC4','#8FD3FF','#7B61FF','#5ED6B4','#E5383B','#C9B8FF','#D8C3A5'];
+let uid = 1;
+const nid = () => 'i' + (uid++) + Date.now().toString(36);
+const fresh = () => ({
+  nick: '닉네임', handle: 'yourid', mode: 'solid', color: '#C8E64A', mine: [],
+  photo: null, px: 50, py: 50, fs: 15, grow: true, sbL: '천천히 읽어줘', sbR: '',
+  genres: [{ id: nid(), t: '메인 장르', m: true }, { id: nid(), t: '장르 2', m: false }, { id: nid(), t: '장르 3', m: false }],
+  ng: '* NG 요소 하나\n* 한 줄에 하나씩 적으면 돼',
+  traits: [{ id: nid(), t: '구독 · 언팔 자유', on: true }, { id: nid(), t: '멘션 · 리플 환영', on: true }, { id: nid(), t: '알티 많음', on: false }, { id: nid(), t: '성인', on: true }],
+  memo: '하고 싶은 말을 자유롭게 적는 칸',
+  gdesc: '장르 설명을 적는 칸. 최애나 주력 CP 같은 거.'
+});
+let S = fresh();
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const okHex = (h) => /^#[0-9a-fA-F]{6}$/.test(h);
+function tone(hex) {
+  const ch = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const light = (0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]) > 0.179;
+  return light ? { on: '#141414', onS: 'rgba(20,20,20,0.7)' } : { on: '#FFFFFF', onS: 'rgba(255,255,255,0.82)' };
+}
+
+let saveT;
+function persist() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, S, { photo: null }))); } catch (e2) {} }
+  }, 300);
+}
+
+const CHECK = (c) => `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5l2.6 2.6L10 3"/></svg>`;
+
+function renderCard() {
+  const c = okHex(S.color) ? S.color : '#C8E64A';
+  const t = tone(c);
+  const card = $('card');
+  card.style.setProperty('--c', c);
+  card.style.setProperty('--on', t.on);
+  card.style.setProperty('--onS', t.onS);
+  const photo = S.mode === 'photo' && S.photo;
+  const nick = S.nick.trim() || '닉네임';
+  const hid = S.handle.trim().replace(/^@/, '');
+  const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+  const sbR = S.sbR.trim() || `마지막 수정 ${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+  const len = [...nick].length;
+  const nfs = len <= 5 ? 48 : len <= 8 ? 38 : len <= 12 ? 30 : 26;
+  const genres = S.genres.filter((g) => g.t.trim());
+  const traits = S.traits.filter((x) => x.t.trim());
+  const ngs = S.ng.split('\n').map((l) => l.replace(/^\s*[*\-•·]\s*/, '').trim()).filter(Boolean);
+  const sec = (title, body) => `<section><h2>&gt; ${title}</h2>${body}</section>`;
+  card.innerHTML = `<div class="shd" aria-hidden="true"></div><div class="win">
+  <div class="tb"><span>${esc(hid || 'profile')}.txt — ${esc(nick)}</span><span class="ctl" aria-hidden="true"><i></i><i></i><i class="f"></i></span></div>
+  <div class="bd">
+    <div class="lp" style="${photo ? `background-image:url('${S.photo}');background-position:${+S.px}% ${+S.py}%` : ''}">
+      <div class="nm${photo ? ' boxed' : ''}"><h1 style="font-size:${nfs}px">${esc(nick)}</h1>${S.handle.trim() ? `<p>@${esc(S.handle.trim().replace(/^@/, ''))}</p>` : ''}</div>
+    </div>
+    <div class="rp" id="rp" style="font-size:${+S.fs}px">
+      ${genres.length || S.gdesc.trim() ? sec('파는 장르', `${genres.length ? `<div class="chips">${genres.map((g) => `<span class="chip${g.m ? ' m' : ''}">${esc(g.t)}</span>`).join('')}</div>` : ''}${S.gdesc.trim() ? `<p class="gd">${esc(S.gdesc.trim())}</p>` : ''}`) : ''}
+      ${ngs.length ? sec('NG 요소', `<ul class="ngl${ngs.length > 5 ? ' two' : ''}">${ngs.map((l) => `<li><b aria-hidden="true">*</b>${esc(l)}</li>`).join('')}</ul>`) : ''}
+      ${traits.length ? sec('성향', `<div class="trs">${traits.map((x) => `<div class="${x.on ? '' : 'off'}"><span class="bx" style="${x.on ? 'background:' + c : ''}">${x.on ? CHECK(t.on) : ''}</span>${esc(x.t)}</div>`).join('')}</div>`) : ''}
+      ${S.memo.trim() ? sec('한마디', `<p class="memo">${esc(S.memo.trim())}</p>`) : ''}
+    </div>
+  </div>
+  <div class="sb"><span>${esc(S.sbL.trim())}</span><span>${esc(sbR)}</span></div>
+</div>`;
+  card.classList.toggle('auto', !!S.grow);
+  const rp = $('rp');
+  const over = !S.grow && rp.scrollHeight > rp.clientHeight + 1;
+  const m = $('msg');
+  if (over) { m.className = 'msg warn'; m.textContent = '내용이 카드 밖으로 넘쳤어. "내용 따라 늘리기"로 바꾸거나 글자 크기를 작게 해줘.'; }
+  else if (m.classList.contains('warn')) { m.className = 'msg'; m.textContent = ''; }
+  if (typeof scaleIt === 'function') scaleIt();
+  document.documentElement.style.setProperty('--sel', c);
+  document.documentElement.style.setProperty('--selOn', t.on);
+}
+
+function renderPalette() {
+  const all = PRESETS.concat(S.mine.filter((x) => !PRESETS.includes(x)));
+  $('sw').innerHTML = all.map((h) => {
+    const mine = !PRESETS.includes(h);
+    const on = h.toLowerCase() === S.color.toLowerCase();
+    return `<button type="button" data-h="${h}" ${mine ? 'data-mine="1"' : ''} aria-pressed="${on}" aria-label="${h}${mine ? ' (내 색, 선택된 상태에서 다시 누르면 삭제)' : ''}" style="background:${h}"></button>`;
+  }).join('');
+  $('pick').value = okHex(S.color) ? S.color : '#C8E64A';
+  if (document.activeElement !== $('hex')) $('hex').value = S.color.toUpperCase();
+}
+
+const ICON = {
+  star: '<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></svg>',
+  up: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>',
+  del: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>'
+};
+
+function fitTa(el) { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 4) + 'px'; }
+function fitAll() { document.querySelectorAll('.ed textarea').forEach(fitTa); }
+function renderGenres() {
+  $('gl').innerHTML = S.genres.map((g, i) => `<div class="row" data-i="${i}">
+    <textarea class="txt one" rows="1" data-k="t" aria-label="장르 ${i + 1}" placeholder="장르 이름">${esc(g.t)}</textarea>
+    <button class="ib" type="button" data-a="main" aria-pressed="${g.m}" aria-label="메인 장르로 색 강조">${ICON.star}</button>
+    <button class="ib" type="button" data-a="up" aria-label="위로 올리기" ${i ? '' : 'disabled'}>${ICON.up}</button>
+    <button class="ib" type="button" data-a="del" aria-label="장르 삭제">${ICON.del}</button>
+  </div>`).join('');
+  $('gl').querySelectorAll('textarea').forEach(fitTa);
+}
+function renderTraits() {
+  $('tl').innerHTML = S.traits.map((x, i) => `<div class="row" data-i="${i}">
+    <label class="ck"><input type="checkbox" data-k="on" ${x.on ? 'checked' : ''} aria-label="체크"></label>
+    <textarea class="txt one" rows="1" data-k="t" aria-label="성향 ${i + 1}" placeholder="성향 내용">${esc(x.t)}</textarea>
+    <button class="ib" type="button" data-a="up" aria-label="위로 올리기" ${i ? '' : 'disabled'}>${ICON.up}</button>
+    <button class="ib" type="button" data-a="del" aria-label="성향 삭제">${ICON.del}</button>
+  </div>`).join('');
+  $('tl').querySelectorAll('textarea').forEach(fitTa);
+}
+
+function syncForm() {
+  $('nick').value = S.nick; $('handle').value = S.handle; $('sbL').value = S.sbL; $('sbR').value = S.sbR;
+  $('ng').value = S.ng; $('memo').value = S.memo; $('gdesc').value = S.gdesc;
+  document.querySelectorAll('input[name=mode]').forEach((r) => { r.checked = r.value === S.mode; });
+  document.querySelectorAll('input[name=fs]').forEach((r) => { r.checked = +r.value === +S.fs; });
+  document.querySelectorAll('input[name=grow]').forEach((r) => { r.checked = (r.value === '1') === !!S.grow; });
+  $('px').value = S.px; $('py').value = S.py;
+  $('photoBox').classList.toggle('hid', S.mode !== 'photo');
+  $('unphoto').disabled = !S.photo;
+  $('rng').classList.toggle('hid', !S.photo);
+}
+function all() { syncForm(); renderPalette(); renderGenres(); renderTraits(); renderCard(); fitAll(); }
+const changed = () => { renderCard(); persist(); };
+
+['nick', 'handle', 'ng', 'memo', 'gdesc', 'sbL', 'sbR'].forEach((k) => $(k).addEventListener('input', (e) => { S[k] = e.target.value; if (e.target.tagName === 'TEXTAREA') fitTa(e.target); changed(); }));
+let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(fitAll, 150); });
+document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { S.mode = r.value; syncForm(); changed(); }));
+document.querySelectorAll('input[name=fs]').forEach((r) => r.addEventListener('change', () => { S.fs = +r.value; changed(); }));
+document.querySelectorAll('input[name=grow]').forEach((r) => r.addEventListener('change', () => { S.grow = r.value === '1'; changed(); }));
+['px', 'py'].forEach((k) => $(k).addEventListener('input', (e) => { S[k] = +e.target.value; changed(); }));
+
+function setColor(h) { S.color = h; renderPalette(); changed(); }
+$('sw').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const h = b.dataset.h;
+  if (b.dataset.mine && h.toLowerCase() === S.color.toLowerCase()) { S.mine = S.mine.filter((x) => x !== h); renderPalette(); persist(); return; }
+  setColor(h);
+});
+$('pick').addEventListener('input', (e) => setColor(e.target.value.toUpperCase()));
+$('hex').addEventListener('input', (e) => {
+  let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+  if (okHex(v)) setColor(v.toUpperCase());
+});
+$('hex').addEventListener('blur', () => { $('hex').value = S.color.toUpperCase(); });
+$('keep').addEventListener('click', () => {
+  const h = S.color.toUpperCase();
+  if (!PRESETS.includes(h) && !S.mine.includes(h)) { S.mine.push(h); renderPalette(); persist(); }
+});
+
+function downscale(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = rej;
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = rej;
+      img.onload = () => {
+        const max = 1400, k = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL('image/jpeg', 0.9));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { S.photo = await downscale(f); S.mode = 'photo'; S.px = 50; S.py = 50; syncForm(); changed(); }
+  catch (err) { $('msg').className = 'msg warn'; $('msg').textContent = '이 사진은 못 읽었어. 다른 파일로 해줘.'; }
+  e.target.value = '';
+});
+$('unphoto').addEventListener('click', () => { S.photo = null; syncForm(); changed(); });
+
+function listHandlers(boxId, key, make) {
+  const box = $(boxId);
+  box.addEventListener('input', (e) => {
+    const row = e.target.closest('.row'); if (!row) return;
+    const it = S[key][+row.dataset.i]; const k = e.target.dataset.k;
+    if (k === 't' && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' ');
+    it[k] = k === 'on' ? e.target.checked : e.target.value;
+    if (e.target.tagName === 'TEXTAREA') fitTa(e.target);
+    changed();
+  });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const i = +b.closest('.row').dataset.i; const arr = S[key];
+    if (b.dataset.a === 'del') arr.splice(i, 1);
+    if (b.dataset.a === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+    if (b.dataset.a === 'main') arr[i].m = !arr[i].m;
+    key === 'genres' ? renderGenres() : renderTraits();
+    changed();
+    const keep = box.querySelector(`.row[data-i="${b.dataset.a === 'up' ? i - 1 : Math.min(i, arr.length - 1)}"] button[data-a="${b.dataset.a === 'del' ? 'del' : b.dataset.a}"]`);
+    if (keep && !keep.disabled) keep.focus();
+  });
+  box.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || !e.target.matches('.txt')) return;
+    e.preventDefault();
+    const i = +e.target.closest('.row').dataset.i;
+    S[key].splice(i + 1, 0, make());
+    key === 'genres' ? renderGenres() : renderTraits();
+    changed();
+    box.querySelector(`.row[data-i="${i + 1}"] .txt`).focus();
+  });
+}
+const newG = () => ({ id: nid(), t: '', m: false });
+const newT = () => ({ id: nid(), t: '', on: true });
+listHandlers('gl', 'genres', newG);
+listHandlers('tl', 'traits', newT);
+$('gAdd').addEventListener('click', () => { S.genres.push(newG()); renderGenres(); changed(); $('gl').lastElementChild.querySelector('.txt').focus(); });
+$('tAdd').addEventListener('click', () => { S.traits.push(newT()); renderTraits(); changed(); $('tl').lastElementChild.querySelector('.txt').focus(); });
+
+let armed = false, armT;
+$('reset').addEventListener('click', () => {
+  if (!armed) { armed = true; $('reset').textContent = '한 번 더 누르면 초기화'; armT = setTimeout(() => { armed = false; $('reset').textContent = '처음부터'; }, 3000); return; }
+  clearTimeout(armT); armed = false; $('reset').textContent = '처음부터';
+  const mine = S.mine; S = fresh(); S.mine = mine; all(); persist();
+});
+
+const fit = $('fit'), stage = $('stage');
+function scaleIt() { const s = fit.clientWidth / 1200; stage.style.transform = `scale(${s})`; fit.style.height = ($('card').offsetHeight * s) + 'px'; }
+const ro = new ResizeObserver(scaleIt); ro.observe(fit);
+
+let dlP = null;
+try { if (window.claude && typeof window.claude.use === 'function') dlP = window.claude.use('downloads'); } catch (e) {}
+const timeout = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
+
+$('save').addEventListener('click', async () => {
+  const b = $('save'), m = $('msg');
+  if (typeof html2canvas !== 'function') { m.className = 'msg warn'; m.textContent = '저장 도구를 아직 못 불러왔어. 잠깐 뒤에 다시 눌러줘.'; return; }
+  b.disabled = true; b.textContent = '만드는 중…';
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const H = $('card').offsetHeight;
+    const cv = await html2canvas($('card'), {
+      scale: 2, backgroundColor: '#E6E4DE', logging: false, width: 1200, height: H, windowWidth: 1400, scrollX: 0, scrollY: 0,
+      onclone: (d) => { const st = d.getElementById('stage'); st.style.transform = 'none'; const f = d.getElementById('fit'); f.style.height = 'auto'; f.style.overflow = 'visible'; }
+    });
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    const name = (S.nick.trim() || '소개표').replace(/[\\/:*?"<>|#&']/g, '') + ' 소개표.png';
+    const dl = dlP ? await Promise.race([dlP, timeout(1500)]) : null;
+    if (dl) {
+      try { await dl.save({ filename: name, data: blob }); m.className = 'msg'; m.textContent = `PNG로 저장했어. (2400×${H * 2})`; return; }
+      catch (err) { if (err && err.code === 'declined') { m.className = 'msg'; m.textContent = '저장을 취소했어.'; return; } }
+    }
+    if (!window.claude) {
+      const u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000);
+      m.className = 'msg'; m.textContent = `PNG로 저장했어. (2400×${H * 2})`; return;
+    }
+    $('dlgImg').src = URL.createObjectURL(blob);
+    $('dlg').classList.remove('hid'); $('dlgX').focus();
+  } catch (err) {
+    m.className = 'msg warn'; m.textContent = '이미지를 만들다 문제가 생겼어. 다시 한 번 눌러줘.';
+  } finally { b.disabled = false; b.textContent = 'PNG 저장'; }
+});
+const closeDlg = () => { $('dlg').classList.add('hid'); const u = $('dlgImg').src; if (u.startsWith('blob:')) URL.revokeObjectURL(u); $('save').focus(); };
+$('dlgX').addEventListener('click', closeDlg);
+$('dlg').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDlg(); });
+
+all();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderCard);
+}
+</script>
+</body>
+</html>
